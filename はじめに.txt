@@ -1,0 +1,149 @@
+﻿LoL 勝敗通知　｜　Riot API 版　｜　Windows
+
+最初は、前回の試合をPCで表示してみましょう。
+必要なのは自分のRiot IDとAPIキーです。LoLもDiscordも起動せずに試せます。
+
+1　直近の試合を見る
+
+  ① ZIPを右クリックして「すべて展開」を選びます。
+     展開先の LoL-Result-Riot フォルダーを開き、start.bat をダブルクリックします。
+     拡張子が隠れている場合は、種類が「Windows バッチ ファイル」の start です。
+     アプリの起動中は黒い画面を閉じず、必要なら最小化します。
+
+  ② 「Riot公式サイトを開く」を押し、自分のRiotアカウントでログインします。
+     https://developer.riotgames.com/
+     開発用のAPIキーを表示し、RGAPI- から始まる文字列を丸ごとコピーします。
+     期限切れと表示されている場合は、ポータルでキーを再生成します。
+     開発用キーの有効期間は24時間です。
+
+  ③ アプリの「Riot APIキー」欄に貼り付けます。
+     「自分のRiot ID」に、LoLで使っている名前とタグを入力します。
+     例　Haru#JP1
+     日本サーバーの方は右側を JP1 のままにします。名前のタグが #1234 でも同じです。
+     友人の欄は空欄のままで構いません。
+
+  ④ 「直近の試合を見る」を押します。
+     自分の試合の勝敗、試合時間、チャンピオン、キル／デス／アシスト、
+     連勝・連敗、試合日の成績が別ウィンドウに表示されます。
+     この操作はDiscordに投稿しません。前の試合が昨日なら、昨日の戦績を表示します。
+
+  Pythonがないと表示されたら
+     Python 3.10以上の通常版が必要です。下記から Python 3.14 の
+     Windows installer (64-bit) を入手し、Add python.exe to PATH にチェックを付け、
+     Install Now を押してください。完了後、もう一度 start.bat を開きます。
+     https://www.python.org/downloads/windows/
+
+2　友人と一緒に通知する
+
+  自分と友人のRiot IDの後ろに「=表示名」を付けると、投稿する名前を変更できます。
+  省略すると、# の前の名前を表示します。友人は1人ずつ改行します。
+
+     自分の欄　　Haru#JP1=ユウ
+
+     友人の欄　　Sora#765=ケン
+                 Rin#JP1=タク
+
+  登録した友人のうち同じチームにいた人だけを、自分と一緒に1件にまとめます。
+  自分だけの試合は自分の名前だけを載せます。友人のPCでの作業はありません。
+  Riot IDを変更した場合はアプリも更新してください。
+
+3　Discordに自動で送る
+
+  ① 旧版を開いている場合は閉じます。Riotへのアプリ登録については下記を参照してください。
+  ② Discordのサーバー設定 → 連携サービス → ウェブフック で投稿先の
+     テキストチャンネルを指定し、保存して「ウェブフックURLをコピー」を押します。
+     設定に必要な権限がない場合はサーバーの管理者に作成を依頼してください。
+  ③ 「2 Discord通知」を開き、URLを貼り付けます。
+     LoLのフォルダーには LeagueClient.exe のある場所を指定します。
+     通常は C:\Riot Games\League of Legends です。
+  ④ 試合の前に「保存して自動通知を開始」を押します。
+     初回は通信に使う websocket-client をアプリ専用の場所にインストールします。
+     「LoLに接続しました」と表示されたら、アプリを開いたままプレイします。
+     次回もプレイ前に自動通知を開始してください。
+
+  投稿例
+
+     🟢 VICTORY！
+     🎮 ARAM　｜　試合時間 23分15秒
+
+     プレイヤー    チャンピオン       K/D/A
+     ユウ          ジンクス          15/5/23
+     ケン          マルファイト       5/8/31
+     タク          ラックス          10/4/25
+
+     🔥 現在3連勝中！
+     本日の戦績　5勝2敗（勝率71.4%）
+
+4　勝利メッセージを変える
+
+  「2 Discord通知」→「通知文をメモ帳で開く」を押します。
+  開いた notify.py の4行目にある次の行を探します。
+
+     WIN_TITLE = "🟢 VICTORY！"
+
+  引用符の中だけを変更します。例えば次のようにします。
+
+     WIN_TITLE = "🏆 ナイス勝利！次も行こう！"
+
+  敗北の見出しは LOSS_TITLE です。連勝は WIN_STREAK、連敗は LOSS_STREAK です。
+  {n} は連勝数・連敗数に置き換わります。
+  Ctrl + S で上書き保存し、アプリを閉じて start.bat から開き直します。
+  notify.py は起動時に読みます。Discordの投稿先やAPIキーはここには書きません。
+
+集計の範囲
+
+  ・本人の参加が確認できた、勝敗がある2チームの通常マッチが対象です。
+    ARAMやランク戦などを含みます。カスタムやリメイクと判定したものは除きます。
+  ・日本時間の終了日ごとに本人の勝率を集計し、友人ごとの勝率は載せません。
+    連勝・連敗は日付をまたいで数え、2試合以上続いたときに表示します。
+  ・直近の試合の表示は過去30件から検索します。集計は直近80件まで確認し、
+    履歴不足や通信エラーで計算しきれない場合は、集計を保留と表示します。
+  ・日本語のチャンピオン名を取得できないときはRiotから届いた英語名を使用します。
+  ・PCで試合終了を検知した後、Riotの履歴に反映され次第、結果を投稿します。
+    反映に時間がかかるときは、その試合IDを指定して数分間再取得します。
+    取得中に中断したときは、同じアカウントで30分以内に通知を再開すると再試行します。
+    終了を検知できなかった過去の試合をまとめて投稿する機能はありません。
+  ・同じ試合を重ねて送らないよう、送信前に試合IDを記録します。
+    Discordからの応答が途切れた場合も、この試合を自動で再送しません。
+
+うまくいかないとき
+
+  401 / 403　　APIキーの期限と利用権限を確認し、1番のタブで新しいキーに置き換えます。
+  IDが見つからない　　名前と # の後のタグを確認します。友人は一度空欄でも試せます。
+  履歴がない　　プレイしたサーバーと、通常マッチがあるかを確認します。
+  LoLの起動待ち　　LoLのインストール先を確認し、試合中もクライアントを開いておきます。
+  自動通知が準備できない　　インターネットとpipを確認します。必要なら、展開先の
+     フォルダーを右クリックしてターミナルを開き、PowerShellから次の1行を実行します。
+     py -3 -m pip install --target "$env:LOCALAPPDATA\LoLResult\vendor" --upgrade -r requirements.txt
+
+保存とAPIの取り扱い
+
+  APIキーとWebhook URLはアプリの入力欄だけに入れ、画像やチャットで共有しません。
+  設定は %LOCALAPPDATA%\LoLResult\riot-settings.dat にWindowsのユーザー単位で
+  暗号化して保存します。初回は旧版で保存済みの設定があれば読み込みます。
+  同じフォルダーの matches.db に本人の試合ID、終了時刻、勝敗、送信状態を保存します。
+  通知内容は設定したDiscordチャンネルに表示されます。
+
+  開発用キーは試作用です。友人のいる非公開サーバーで継続して使う場合は、
+  Riot Developer Portal でアプリの用途を登録し、Personal API Key を申請します。
+  既に登録済みであれば、用途・利用APIを更新してください。試合の開始と終了を検知する
+  League Client API はRiotの公式サポート対象外で、LoLの更新で動かなくなる場合があります。
+
+  申請用の説明例
+  A private Windows app for my own League of Legends matches. I use ACCOUNT-V1
+  to resolve registered Riot IDs and MATCH-V5 to fetch my match history and
+  completed matches. I use the local League Client API for gameflow events
+  (/lol-gameflow/v1/gameflow-phase, /lol-gameflow/v1/session and
+  /lol-end-of-game/v1/eog-stats-block). After each game I share one recap
+  in a private Discord channel via webhook, including my result, duration,
+  daily record, streak and the champions and K/D/A of registered teammates.
+  No live advice or gameplay automation.
+
+  https://developer.riotgames.com/docs/portal
+  https://developer.riotgames.com/docs/lol
+  https://support.discord.com/hc/ja/articles/228383668
+
+  LoL 勝敗通知 is not endorsed by Riot Games and does not reflect the views or opinions
+  of Riot Games or anyone officially involved in producing or managing Riot Games
+  properties. Riot Games and all associated properties are trademarks or registered
+  trademarks of Riot Games, Inc.
